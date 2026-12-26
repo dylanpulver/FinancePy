@@ -38,6 +38,9 @@ def test_prob_l_greater_than_k_limits():
 
     # no defaults means no loss
     assert prob_l_greater_than_k(0.05, 0.0, recovery, beta) == 0.0
+    no_defaults = np.ones(num_credits)
+    for k in [0.0, 0.05, 1.0 - recovery]:
+        assert portfolio_cdf_lhp(k, num_credits, no_defaults, recovery_rates, beta) == 1.0
 
     # decreasing in k and close to its limits at the ends
     probs = [prob_l_greater_than_k(k, default_prob, recovery, beta) for k in np.linspace(1e-6, 0.6 - 1e-6, 50)]
