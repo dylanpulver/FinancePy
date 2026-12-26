@@ -168,23 +168,51 @@ class Schedule:
             start_anchor = self.first_dt
             end_anchor = self.next_to_last_dt
 
-            dts = [start_anchor]
-            flow_num = 1
+            backward = (
+                self.date_gen_rule_type == DateGenRuleTypes.BACKWARD
+                and not self._first_dt_given
+            )
 
-            while True:
-                next_dt = start_anchor.add_months(num_months * flow_num)
+            if backward:
+                # Only next_to_last_dt is given: step back from it so the
+                # front stub is the only other irregular period.
+                dts = [end_anchor]
+                flow_num = 1
 
-                if self.end_of_month is True:
-                    next_dt = next_dt.eom()
+                while True:
+                    prev_dt = end_anchor.add_months(-num_months * flow_num)
 
-                if next_dt >= end_anchor:
-                    break
+                    if self.end_of_month is True:
+                        prev_dt = prev_dt.eom()
 
-                dts.append(next_dt)
-                flow_num += 1
+                    if prev_dt <= start_anchor:
+                        break
 
-            if dts[-1] != end_anchor:
-                dts.append(end_anchor)
+                    dts.insert(0, prev_dt)
+                    flow_num += 1
+            else:
+                dts = [start_anchor]
+                flow_num = 1
+
+                while True:
+                    next_dt = start_anchor.add_months(num_months * flow_num)
+
+                    if self.end_of_month is True:
+                        next_dt = next_dt.eom()
+
+                    if next_dt >= end_anchor:
+                        break
+
+                    dts.append(next_dt)
+                    flow_num += 1
+
+                if dts[-1] != end_anchor:
+                    dts.append(end_anchor)
+
+                # Without first_dt the grid starts at the effective date,
+                # which is not a coupon date.
+                if not self._first_dt_given:
+                    dts = dts[1:]
 
             unadjusted_schedule_dts = [self.effective_dt] + dts
 

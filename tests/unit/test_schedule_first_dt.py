@@ -61,3 +61,37 @@ def test_schedule_honours_both_anchors():
     assert dts[1] == Date(15, 9, 2025)
     assert dts[-2] == Date(30, 6, 2026)
     assert dts[-1] == TERMINATION_DT
+
+
+def test_backward_schedule_steps_back_from_the_penultimate_coupon_date():
+    # 15 Jun 2025 is a Sunday: it must not reappear as a coupon date
+    assert _schedule(next_to_last_dt=Date(30, 6, 2026)) == [
+        Date(15, 6, 2025),
+        Date(30, 6, 2025),
+        Date(30, 12, 2025),
+        Date(30, 6, 2026),
+        Date(31, 12, 2026),
+    ]
+
+
+def test_forward_schedule_with_penultimate_date_keeps_one_effective_date():
+    dts = Schedule(
+        EFFECTIVE_DT,
+        TERMINATION_DT,
+        FrequencyTypes.SEMI_ANNUAL,
+        CalendarTypes.UNITED_STATES,
+        BusDayAdjustTypes.FOLLOWING,
+        DateGenRuleTypes.FORWARD,
+        True,
+        False,
+        None,
+        Date(30, 6, 2026),
+    ).schedule_dts()
+
+    assert dts == [
+        Date(15, 6, 2025),
+        Date(15, 12, 2025),
+        Date(15, 6, 2026),
+        Date(30, 6, 2026),
+        Date(31, 12, 2026),
+    ]
